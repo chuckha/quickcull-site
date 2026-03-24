@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Support — QuickCull</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --lightning: #00D4FF;
+      --lightning-dim: #008cbf;
+      --amber: #ffaa00;
+      --bg: #0a0a0f;
+      --panel: #111118;
+      --border: #2a2a35;
+      --text: #c8c8d0;
+      --text-dim: #6a6a78;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'IBM Plex Mono', monospace;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg, transparent, transparent 2px,
+        rgba(0, 0, 0, 0.08) 2px, rgba(0, 0, 0, 0.08) 4px
+      );
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.5) 100%);
+      pointer-events: none;
+      z-index: 9998;
+    }
+
+    .container {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    header {
+      padding: 48px 0 40px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo-text {
+      font-family: "SF Mono", SFMono-Regular, ui-monospace, monospace;
+      font-size: 36px;
+      font-weight: 900;
+      text-transform: uppercase;
+      text-decoration: none;
+      letter-spacing: 2px;
+      background: linear-gradient(90deg, #00D4FF, #4DE6FF, #00D4FF);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 0 10px rgba(0, 212, 255, 0.5));
+    }
+
+    nav {
+      margin-top: 16px;
+    }
+
+    nav a {
+      color: var(--text-dim);
+      text-decoration: none;
+      font-size: 13px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      transition: color 0.2s;
+    }
+
+    nav a:hover { color: var(--lightning); }
+
+    main {
+      padding: 56px 0;
+    }
+
+    h1 {
+      font-family: 'VT323', monospace;
+      font-size: 42px;
+      color: var(--lightning);
+      margin-bottom: 8px;
+      text-shadow: 0 0 12px rgba(0, 212, 255, 0.2);
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--text-dim);
+      margin-bottom: 40px;
+    }
+
+    h2 {
+      font-family: 'VT323', monospace;
+      font-size: 28px;
+      color: var(--amber);
+      margin-top: 40px;
+      margin-bottom: 12px;
+    }
+
+    p {
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+
+    a { color: var(--lightning); }
+    a:hover { color: #33dfff; }
+
+    .contact-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--lightning);
+      padding: 20px 24px;
+      margin: 24px 0;
+      font-size: 14px;
+    }
+
+    .contact-box .label {
+      font-size: 12px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+
+    .contact-box .email {
+      font-family: 'VT323', monospace;
+      font-size: 28px;
+      color: var(--lightning);
+    }
+
+    .contact-box .email a {
+      text-decoration: none;
+      color: var(--lightning);
+    }
+
+    .contact-box .email a:hover {
+      text-decoration: underline;
+    }
+
+    .faq-item {
+      margin-bottom: 28px;
+    }
+
+    .faq-item .question {
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+
+    .faq-item .question::before {
+      content: 'Q: ';
+      color: var(--lightning);
+    }
+
+    .faq-item .answer {
+      font-size: 14px;
+      color: var(--text-dim);
+      line-height: 1.7;
+    }
+
+    footer {
+      padding: 40px 0;
+      text-align: center;
+      border-top: 1px solid var(--border);
+    }
+
+    footer p {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    footer a {
+      color: var(--text-dim);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    footer a:hover { color: var(--lightning); }
+
+    @media (max-width: 600px) {
+      h1 { font-size: 32px; }
+      header { padding: 32px 0 28px; }
+      .contact-box .email { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <a href="index.html" class="logo-text">QuickCull</a>
+    <nav>
+      <a href="index.html">&larr; Back to home</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="container">
+    <h1>Support</h1>
+    <p class="subtitle">Got a question, found a bug, or have a feature request? Reach out.</p>
+
+    <div class="contact-box">
+      <div class="label">Email</div>
+      <div class="email"><a href="mailto:quickcull@proton.me">quickcull@proton.me</a></div>
+    </div>
+
+    <h2>FAQ</h2>
+
+    <div class="faq-item">
+      <div class="question">What macOS version do I need?</div>
+      <div class="answer">QuickCull requires macOS 14 (Sonoma) or later.</div>
+    </div>
+
+    <div class="faq-item">
+      <div class="question">Does QuickCull modify my original files?</div>
+      <div class="answer">No. QuickCull copies photos from your source folder to a destination you choose. Your originals are never modified or deleted.</div>
+    </div>
+
+    <div class="faq-item">
+      <div class="question">Which RAW formats are supported?</div>
+      <div class="answer">ARW (Sony), CR3/CR2 (Canon), NEF/NRW (Nikon), RAF (Fujifilm), ORF (Olympus/OM System), DNG (Adobe/Leica), RW2 (Panasonic), PEF (Pentax), and SRW (Samsung). JPEG files (JPG/JPEG) are also supported. RAW+JPEG pairs with the same filename are automatically grouped.</div>
+    </div>
+
+    <div class="faq-item">
+      <div class="question">Does QuickCull collect any data or connect to the internet?</div>
+      <div class="answer">No. QuickCull is fully offline. No analytics, no tracking, no crash reporting, no network connections. See the <a href="privacy.html">privacy policy</a> for details.</div>
+    </div>
+
+    <div class="faq-item">
+      <div class="question">What do the keyboard shortcuts do?</div>
+      <div class="answer">Press <strong>P</strong> to keep a photo and move to the next one. Press <strong>X</strong> to mark a photo for deletion, then <strong>X</strong> again to confirm and delete all files in that group (RAW + JPEG).</div>
+    </div>
+
+    <div class="faq-item">
+      <div class="question">Can I customize where photos are saved?</div>
+      <div class="answer">Yes. In Settings you can configure a destination template using placeholders like {YYYY}, {MM}, {DD}, and {album_name} to organize photos however you like.</div>
+    </div>
+
+  </div>
+</main>
+
+<footer>
+  <div class="container">
+    <p><a href="index.html">Home</a> &middot; <a href="privacy.html">Privacy</a> &middot; <a href="support.html">Support</a></p>
+    <p style="margin-top: 8px;">&copy; 2026 QuickCull</p>
+  </div>
+</footer>
+
+</body>
+</html>

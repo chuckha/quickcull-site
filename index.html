@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuickCull — Fast Photo Culling for macOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --lightning: #00D4FF;
+      --lightning-dim: #008cbf;
+      --amber: #ffaa00;
+      --red: #ff3344;
+      --bg: #0a0a0f;
+      --panel: #111118;
+      --border: #2a2a35;
+      --text: #c8c8d0;
+      --text-dim: #6a6a78;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'IBM Plex Mono', monospace;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Scanline overlay */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 0, 0, 0.08) 2px,
+        rgba(0, 0, 0, 0.08) 4px
+      );
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* CRT vignette */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.5) 100%);
+      pointer-events: none;
+      z-index: 9998;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ── Header ── */
+    header {
+      padding: 48px 0 40px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo-text {
+      font-family: "SF Mono", SFMono-Regular, ui-monospace, monospace;
+      font-size: 72px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 4px;
+      line-height: 1;
+      background: linear-gradient(90deg, #00D4FF, #4DE6FF, #00D4FF);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 0 10px rgba(0, 212, 255, 0.5));
+    }
+
+    .tagline {
+      font-size: 14px;
+      color: var(--text-dim);
+      margin-top: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    nav {
+      margin-top: 24px;
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+    }
+
+    nav a {
+      color: var(--text-dim);
+      text-decoration: none;
+      font-size: 13px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      transition: color 0.2s;
+    }
+
+    nav a:hover { color: var(--lightning); }
+
+    /* ── Sections ── */
+    section {
+      padding: 56px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    section:last-of-type { border-bottom: none; }
+
+    h2 {
+      font-family: 'VT323', monospace;
+      font-size: 36px;
+      color: var(--lightning);
+      margin-bottom: 24px;
+      text-shadow: 0 0 12px rgba(0, 212, 255, 0.2);
+    }
+
+    h2 .prompt {
+      color: var(--text-dim);
+      margin-right: 8px;
+    }
+
+    p { margin-bottom: 16px; font-size: 14px; }
+
+    /* ── Hero ── */
+    .hero {
+      padding: 64px 0;
+      text-align: center;
+    }
+
+    .hero-description {
+      font-size: 16px;
+      color: var(--text);
+      max-width: 560px;
+      margin: 0 auto 32px;
+      line-height: 1.8;
+    }
+
+    .hero-cta {
+      display: inline-block;
+      font-family: 'VT323', monospace;
+      font-size: 24px;
+      color: var(--bg);
+      background: var(--lightning);
+      padding: 12px 32px;
+      text-decoration: none;
+      letter-spacing: 2px;
+      transition: all 0.2s;
+      box-shadow: 0 0 20px rgba(0, 212, 255, 0.2);
+    }
+
+    .hero-cta:hover {
+      background: #44ff77;
+      box-shadow: 0 0 30px rgba(0, 212, 255, 0.4);
+    }
+
+    .mac-only {
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-top: 12px;
+    }
+
+    /* ── Feature blocks ── */
+    .feature {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 32px;
+      margin-bottom: 48px;
+    }
+
+    .feature:last-child { margin-bottom: 0; }
+
+    .feature-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 28px;
+    }
+
+    .feature-panel h3 {
+      font-family: 'VT323', monospace;
+      font-size: 26px;
+      color: var(--amber);
+      margin-bottom: 12px;
+    }
+
+    .feature-panel p {
+      color: var(--text);
+      font-size: 13px;
+      margin-bottom: 0;
+    }
+
+    /* Keyboard shortcut display */
+    .keys {
+      display: flex;
+      gap: 24px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+
+    .key-combo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'VT323', monospace;
+      font-size: 24px;
+      width: 44px;
+      height: 44px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-bottom: 3px solid var(--border);
+      color: var(--lightning);
+    }
+
+    kbd.red { color: var(--red); }
+
+    .key-label {
+      font-size: 12px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* Format grid */
+    .format-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .format-item {
+      font-size: 12px;
+      padding: 8px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    .format-item .brand {
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    .format-item .ext {
+      color: var(--text-dim);
+    }
+
+    /* ── Footer ── */
+    footer {
+      padding: 40px 0;
+      text-align: center;
+      border-top: 1px solid var(--border);
+    }
+
+    footer p {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    footer a {
+      color: var(--text-dim);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    footer a:hover { color: var(--lightning); }
+
+    /* ── Terminal animation ── */
+    .terminal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 20px 24px;
+      margin: 32px 0;
+      font-size: 13px;
+      line-height: 2;
+    }
+
+    .terminal .line { opacity: 0; animation: appear 0.3s forwards; }
+    .terminal .line:nth-child(1) { animation-delay: 0.2s; }
+    .terminal .line:nth-child(2) { animation-delay: 0.6s; }
+    .terminal .line:nth-child(3) { animation-delay: 1.0s; }
+    .terminal .line:nth-child(4) { animation-delay: 1.4s; }
+
+    .terminal .dim { color: var(--text-dim); }
+    .terminal .grn { color: var(--lightning); }
+    .terminal .amb { color: var(--amber); }
+
+    @keyframes appear {
+      to { opacity: 1; }
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 8px;
+      height: 16px;
+      background: var(--lightning);
+      vertical-align: text-bottom;
+      animation: blink 1s step-end infinite;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+      .logo-text { font-size: 48px; }
+      header { padding: 32px 0 28px; }
+      .hero { padding: 40px 0; }
+      h2 { font-size: 28px; }
+      .keys { gap: 16px; }
+      .format-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <div class="logo-text">QuickCull</div>
+    <div class="tagline">Photo culling for macOS</div>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#formats">Formats</a>
+      <a href="support.html">Support</a>
+      <a href="privacy.html">Privacy</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="container">
+    <p class="hero-description">
+      Import photos from your SD card. Review them full-screen.
+      Keep the good ones, delete the rest. No cloud, no subscriptions,
+      no nonsense.
+    </p>
+
+    <div class="terminal">
+      <div class="line"><span class="amb">1.</span> <span class="dim">Pick a source folder</span></div>
+      <div class="line"><span class="amb">2.</span> <span class="dim">Set a destination with templates</span> <span class="grn">{YYYY}/{YYYY}-{MM}-{DD}_{album_name}/raw</span></div>
+      <div class="line"><span class="amb">3.</span> <span class="dim">Copy photos to destination — source stays intact</span></div>
+      <div class="line"><span class="amb">4.</span> <span class="grn">Quickly cull with easy keyboard shortcuts</span> <span class="cursor"></span></div>
+    </div>
+
+    <!--<a href="#" class="hero-cta">Download</a>-->
+    <p class="mac-only">macOS only &middot; Requires macOS 14+</p>
+  </div>
+</section>
+
+<section id="features">
+  <div class="container">
+    <h2><span class="prompt">&gt;</span> Features</h2>
+
+    <div class="feature">
+      <div class="feature-panel">
+        <h3>Import &amp; Organize</h3>
+        <p>
+          Pick a source folder — your SD card, a hard drive, wherever.
+          QuickCull copies your photos to a destination you control using
+          a template path with placeholders like
+          <code style="color:var(--amber)">{YYYY}/{YYYY}-{MM}-{DD}_{album_name}/raw</code>.
+          Your originals stay untouched.
+        </p>
+      </div>
+    </div>
+
+    <div class="feature">
+      <div class="feature-panel">
+        <h3>Cull with Keyboard</h3>
+        <p>
+          Each photo fills the screen. Two keys is all you need.
+          No menus, no star ratings, no analysis paralysis. Just keep or kill.
+        </p>
+        <div class="keys">
+          <div class="key-combo">
+            <kbd>P</kbd>
+            <span class="key-label">Keep photo</span>
+          </div>
+          <div class="key-combo">
+            <kbd class="red">X</kbd>
+            <span class="key-label">Mark delete</span>
+          </div>
+          <div class="key-combo">
+            <kbd class="red">X</kbd>
+            <span class="key-label">Confirm &amp; delete</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="formats">
+  <div class="container">
+    <h2><span class="prompt">&gt;</span> Supported Formats</h2>
+    <p>RAW + JPEG files with the same name are automatically grouped together. Delete or keep the whole group at once.</p>
+
+    <div class="format-grid">
+      <div class="format-item"><span class="brand">Sony</span> <span class="ext">ARW</span></div>
+      <div class="format-item"><span class="brand">Canon</span> <span class="ext">CR3, CR2</span></div>
+      <div class="format-item"><span class="brand">Nikon</span> <span class="ext">NEF, NRW</span></div>
+      <div class="format-item"><span class="brand">Fujifilm</span> <span class="ext">RAF</span></div>
+      <div class="format-item"><span class="brand">Olympus / OM</span> <span class="ext">ORF</span></div>
+      <div class="format-item"><span class="brand">Adobe / Leica</span> <span class="ext">DNG</span></div>
+      <div class="format-item"><span class="brand">Panasonic</span> <span class="ext">RW2</span></div>
+      <div class="format-item"><span class="brand">Pentax</span> <span class="ext">PEF</span></div>
+      <div class="format-item"><span class="brand">Samsung</span> <span class="ext">SRW</span></div>
+      <div class="format-item"><span class="brand">JPEG</span> <span class="ext">JPG, JPEG</span></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <p><a href="privacy.html">Privacy</a> &middot; <a href="support.html">Support</a></p>
+    <p style="margin-top: 8px;">&copy; 2026 QuickCull</p>
+  </div>
+</footer>
+
+</body>
+</html>
